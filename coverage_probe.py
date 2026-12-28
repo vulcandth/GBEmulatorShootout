@@ -349,6 +349,10 @@ def nocash_ui():
                 take('preferences')
                 active = win32gui.GetForegroundWindow()
                 if active and active!=hwnd and win32process.GetWindowThreadProcessId(active)[1]==pid:
+                    x,y,_,_=win32gui.GetWindowRect(active)
+                    pyautogui.click(x+36,y+44)
+                    time.sleep(.3)
+                    take('emulation')
                     tap('f4')
                     take('hardware')
                 tap('esc')
@@ -409,6 +413,6 @@ def sgb_boot():
 if __name__ == '__main__':
     emu.setup()
     try:
-        goomba_ui()
+        nocash_ui()
     finally:
         emu.undoSetup()
