@@ -181,10 +181,51 @@ def emmy():
     runs("normal-clock", clock)
 def simple():
     runs("sample", which + basic + sound + color + apu[:1] + clock)
+def inspect_startup():
+    for name in ("daid/stop_instr.gb (DMG)", "daid/stop_instr.gb (GBC)"):
+        test = tests[name]
+        p = emu.startProcess(test.rom, model=test.model, required_features=test.required_features)
+        if p is None:
+            continue
+        try:
+            start_time = time.monotonic()
+            while not emu.isWindowOpen():
+                if time.monotonic()-start_time > 25 or not emu.isProcessAlive(p):
+                    raise RuntimeError("No test window")
+                time.sleep(.02)
+            emu.postWindowCreation()
+            start_time = time.monotonic()
+            previous = None
+            best = None
+            while time.monotonic()-start_time < emu.startup_time + 5 + test.runtime / emu.speed:
+                time.sleep(.1)
+                if not emu.isProcessAlive(p):
+                    break
+                picture = emu.getScreenshot()
+                if picture is None:
+                    continue
+                current = test.checkResult(picture)
+                if current and best is None:
+                    best = time.monotonic()-start_time
+                if previous is None or previous != (current or False):
+                    store("first" if previous is None else "change", name, current or "unmatched", picture, time=time.monotonic()-start_time)
+                previous = current or False
+            if picture is not None:
+                store("settled", name, current or "FAIL", picture, time=time.monotonic()-start_time, first_match=best)
+        except Exception:
+            traceback.print_exc()
+        finally:
+            emu.endProcess(p)
+    if emu.name == "PyBoy":
+        cpu = "blargg/cpu_instrs/11-op_a,(hl).gb"
+        # Determine actual wall time including the boot ROM on a clean Windows CI runner.
+        tests[cpu].runtime = 45
+        runs("extended", (cpu, "blargg/cpu_instrs/10-bit_ops.gb"))
+    if emu.name in ("Goomba", "No$gmb", "KiGB", "binjgb", "GambatteSpeedrun", "VisualBoyAdvance-M", "VisualBoyAdvance"):
+        runs("raw-pcm", apu[:1] + apu[2:3])
 if __name__ == '__main__':
     emu.setup()
     try:
-        {"bgb":bgb, "No$gmb":nocash, "KiGB":kigb, "Emmy":emmy, "Goomba":goomba,
-         "VisualBoyAdvance":vba, "VisualBoyAdvance-M":vba}.get(emu.name, simple)()
+        inspect_startup()
     finally:
         emu.undoSetup()
