@@ -224,6 +224,14 @@ def inspect_startup():
     if emu.name in ("Goomba", "No$gmb", "KiGB", "binjgb", "GambatteSpeedrun", "VisualBoyAdvance-M", "VisualBoyAdvance"):
         runs("raw-pcm", apu[:1] + apu[2:3])
 def tap(key):
+    if key=='down':
+        # SDL distinguishes the extended arrow from the numeric keypad.
+        import win32api, win32con
+        win32api.keybd_event(win32con.VK_DOWN, 0x50, win32con.KEYEVENTF_EXTENDEDKEY, 0)
+        time.sleep(.10)
+        win32api.keybd_event(win32con.VK_DOWN, 0x50, win32con.KEYEVENTF_EXTENDEDKEY|win32con.KEYEVENTF_KEYUP, 0)
+        time.sleep(.15)
+        return
     pyautogui.keyDown(key)
     time.sleep(0.13)
     pyautogui.keyUp(key)
@@ -401,6 +409,6 @@ def sgb_boot():
 if __name__ == '__main__':
     emu.setup()
     try:
-        nocash_ui()
+        goomba_ui()
     finally:
         emu.undoSetup()
