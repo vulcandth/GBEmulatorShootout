@@ -346,9 +346,36 @@ def bgb_timing():
     emu.speed = 1
     runs('no-waitloop',tuple('mooneye/acceptance/'+t+'.gb' for t in (
         'add_sp_e_timing','call_cc_timing','call_timing','jp_timing','rst_timing','oam_dma_start','interrupts/ie_push')))
+def cartridge_modes():
+    import winreg
+    key_path = r'Software\gambatte\gambatte_qt'
+    names = tuple(n for n in tests if '/mbc1/' in n)
+    for enabled in (0,1):
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path + r'\misc') as key:
+            winreg.SetValueEx(key, "multicartCompat", 0, winreg.REG_DWORD, enabled)
+        group = names if enabled else tuple(n for n in names if '8Mb' in n)
+        runs('multicart-'+str(enabled), group)
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
+        winreg.SetValueEx(key, "rtc-mode", 0, winreg.REG_DWORD, 0)
+    runs('wall-clock', clock)
+
+def extra_dmg():
+    # Additional DMG-only observations are distinct from the scored CGB runs.
+    from copy import copy
+    def launch(rom, *, model, required_features):
+        assert model==DMG
+        return subprocess.Popen(["emu/gameroy/gameroy.exe", "--screen-size","160x144",
+            os.path.abspath(rom)],cwd="emu/gameroy")
+    emu.startProcess = launch
+    emu.speed = 1
+    for n in ('samesuite/apu/div_write_trigger.gb', 'samesuite/apu/div_write_trigger_10.gb')+clock:
+        t=copy(tests[n])
+        t.model=DMG
+        result=emu.run(t)
+        store('additional-DMG',n+' (DMG)',result.result,result.screenshot,time=result.runtime)
 if __name__ == '__main__':
     emu.setup()
     try:
-        {"Goomba":goomba_ui, "No$gmb":nocash_ui, "bgb":bgb_timing}[emu.name]()
+        {"GambatteSpeedrun":cartridge_modes, "gameroy":extra_dmg}[emu.name]()
     finally:
         emu.undoSetup()
