@@ -223,9 +223,132 @@ def inspect_startup():
         runs("extended", (cpu, "blargg/cpu_instrs/10-bit_ops.gb"))
     if emu.name in ("Goomba", "No$gmb", "KiGB", "binjgb", "GambatteSpeedrun", "VisualBoyAdvance-M", "VisualBoyAdvance"):
         runs("raw-pcm", apu[:1] + apu[2:3])
+def tap(key):
+    pyautogui.keyDown(key)
+    time.sleep(0.13)
+    pyautogui.keyUp(key)
+    time.sleep(0.15)
+
+def goomba_ui():
+    name = 'ashiepaws/bully.gb (DMG)'
+    p = start(name)
+    if p is None:
+        return
+    def screen(label):
+        time.sleep(.3)
+        store('goomba',label,'UI',util.getScreenshot(emu.title_check))
+    try:
+        hwnd=util.findWindow(emu.title_check)
+        win32gui.SetForegroundWindow(hwnd)
+        screen('initial')
+        pyautogui.keyDown('a')
+        pyautogui.keyDown('s')
+        time.sleep(.24)
+        pyautogui.keyUp('s')
+        pyautogui.keyUp('a')
+        time.sleep(.4)
+        for _ in range(3):
+            tap('down')
+        screen('menu')
+        tap('x')
+        screen('settings')
+        for _ in range(5):
+            tap('down')
+        for i in range(2):
+            tap('x')
+            screen('mode'+str(i))
+        tap('z')
+        screen('back')
+        tap('down')
+        tap('x')
+        screen('speed')
+        tap('z')
+        screen('back2')
+        for _ in range(5):
+            tap('down')
+        screen('restart')
+        tap('x')
+        time.sleep(3)
+        screen('restarted')
+    finally:
+        emu.endProcess(p)
+
+def nocash_ui():
+    import win32process
+    import win32con
+    import ctypes
+    ini = Path('emu/no$gmb/NO$GMB.INI')
+    original_ini = ini.read_bytes()
+    def take(label):
+        time.sleep(.4)
+        wins=[]
+        def top(h, _):
+            if not win32gui.IsWindowVisible(h) or win32process.GetWindowThreadProcessId(h)[1]!=pid:
+                return
+            wins.append(h)
+        win32gui.EnumWindows(top,None)
+        for i, h in enumerate(wins):
+            cls=win32gui.GetClassName(h)
+            x,y,x2,y2=win32gui.GetWindowRect(h)
+            title=win32gui.GetWindowText(h)
+            if x2<=x or y2<=y or x<0 or y<0:
+                print('window',label,title,cls,(x,y,x2,y2))
+                continue
+            screen=pyautogui.screenshot(region=(x,y,min(x2-x,900),min(y2-y,700)))
+            options=[]
+            def child(w, _):
+                if 'combo' in win32gui.GetClassName(w).lower():
+                    values=[]
+                    for j in range(min(win32gui.SendMessage(w,win32con.CB_GETCOUNT,0,0),40)):
+                        size=win32gui.SendMessage(w,win32con.CB_GETLBTEXTLEN,j,0)
+                        if size>=0:
+                            t=ctypes.create_unicode_buffer(size+1)
+                            win32gui.SendMessage(w,win32con.CB_GETLBTEXT,j,ctypes.addressof(t))
+                            values.append(t.value)
+                    options.append(values)
+            win32gui.EnumChildWindows(h, child, None)
+            store(label,str(i)+' '+title,'UI',screen,cls=cls,options=options)
+    for mode in ('configured','default'):
+        if mode=='default':
+            ini.write_bytes(b'')
+        p=start(which[1])
+        if p is None:
+            continue
+        try:
+            hwnd=util.findWindow(emu.title_check)
+            pid=win32process.GetWindowThreadProcessId(hwnd)[1]
+            win32gui.SetForegroundWindow(hwnd)
+            time.sleep(.4)
+            take(mode)
+            tap('f11')
+            take(mode+'-options')
+            tap('esc')
+            if not emu.isProcessAlive(p):
+                continue
+            if win32gui.IsWindow(hwnd):
+                x,y=win32gui.ClientToScreen(hwnd,(70,40))
+                pyautogui.rightClick(x,y)
+                take(mode+'-right')
+                tap('esc')
+        finally:
+            if emu.isProcessAlive(p):
+                emu.endProcess(p)
+                p.wait(5)
+    ini.write_bytes(original_ini)
+
+def bgb_timing():
+    def run_bgb(rom, *, model, required_features):
+        return subprocess.Popen(["emu/bgb/bgb.exe", "-set","SystemMode=0","-set","Speed=1",
+            "-set","WaitloopDetect=0","-set","LoadRomWarnings=0","-set","Width=160",
+            "-set","Height=144","-set","DetectGBA=0","-set","SoundOut=auto",os.path.abspath(rom)],
+            cwd="emu/bgb")
+    emu.startProcess = run_bgb
+    emu.speed = 1
+    runs('no-waitloop',tuple('mooneye/acceptance/'+t+'.gb' for t in (
+        'add_sp_e_timing','call_cc_timing','call_timing','jp_timing','rst_timing','oam_dma_start','interrupts/ie_push')))
 if __name__ == '__main__':
     emu.setup()
     try:
-        inspect_startup()
+        {"Goomba":goomba_ui, "No$gmb":nocash_ui, "bgb":bgb_timing}[emu.name]()
     finally:
         emu.undoSetup()
