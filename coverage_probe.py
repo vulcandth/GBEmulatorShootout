@@ -373,9 +373,20 @@ def extra_dmg():
         t.model=DMG
         result=emu.run(t)
         store('additional-DMG',n+' (DMG)',result.result,result.screenshot,time=result.runtime)
+def sgb_boot():
+    import sys
+    emu.sgb_border = True
+    def launch(rom, *, model, required_features):
+        return subprocess.Popen([sys.executable,'-m','pyboy','--dmg','--sgb-border',
+                                 '-b',firmware,'-s','1',os.path.abspath(rom)],cwd="emu/pyboy")
+    emu.startProcess = launch
+    for system in ('sgb','sgb2'):
+        firmware=system+'_boot.bin'
+        util.download('https://gbdev.gg8.se/files/roms/bootroms/'+firmware,'emu/pyboy/'+firmware)
+        runs(system,sgb)
 if __name__ == '__main__':
     emu.setup()
     try:
-        {"GambatteSpeedrun":cartridge_modes, "gameroy":extra_dmg}[emu.name]()
+        sgb_boot()
     finally:
         emu.undoSetup()
