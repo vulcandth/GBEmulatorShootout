@@ -481,9 +481,24 @@ def ares_colors():
         finally:
             proc.terminate()
             proc.wait(10)
+def extended_blargg():
+    # Blargg cases that were missing their final text in the regular run.
+    # Check for genuine slow execution without putting probe scores on Pages.
+    keys = {
+        'Goomba': ('/cgb_sound/12-',),
+        'KiGB': ('/mem_timing/', '/mem_timing-2/', '/instr_timing.', '/interrupt_time.'),
+        'No$gmb': ('/instr_timing.', '/interrupt_time.', 'sound/04-', 'sound/05-'),
+        'VisualBoyAdvance': ('/halt_bug.', '/interrupt_time.', 'sound/02-', 'sound/03-', 'sound/04-', 'sound/05-', 'sound/07-', 'sound/08-', 'sound/11-'),
+        'VisualBoyAdvance-M': ('/interrupt_time.',),
+    }
+    names = [n for n in tests if n.startswith('blargg/') and any(s in n for s in keys[emu.name])]
+    assert names
+    for n in names:
+        tests[n].runtime = 25 * emu.speed
+    runs('extended', names)
 if __name__ == '__main__':
     emu.setup()
     try:
-        ares_colors()
+        extended_blargg()
     finally:
         emu.undoSetup()
