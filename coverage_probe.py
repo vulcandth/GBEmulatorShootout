@@ -552,9 +552,32 @@ def kigb_boot():
     emu.startup_time=4
     for flag in (1,2):
         runs('Boot-'+str(flag),which+tuple(n for n in tests if '/boot_' in n)+basic)
+def emmy_counter():
+    # Only observe Emmy's own published step counter, display and error messages.
+    names=('cpp/rtc-invalid-banks-test.gb', 'ashiepaws/bully.gb (GBC)', basic[1], 'daid/speed_switch_timing_div.gbc',
+        'mealybug-tearoom-tests/ppu/m3_window_timing.gb (DMG)')
+    inspect = """
+    const steps = window.gbc?.cpu?.stepCounter;
+    const stats = document.querySelector('#emu-stats > div:first-child');
+    return {steps:steps ?? null, stats:stats?.textContent ?? '', active:!!window.gbc};
+    """
+    for i,name in enumerate((names[0],)*6 + names[1:] + (basic[1],)*5):
+        t=tests[name]
+        emu._reset_session()
+        emu._wait_for_id({DMG:'dmg-mode',CGB:'cgb-mode'}[t.model],clickable=True).click()
+        emu.driver.get_log('browser')
+        emu._wait_for_id('rom-input').send_keys(os.path.abspath(t.rom))
+        time.sleep(.32)
+        early=emu.driver.execute_script(inspect)
+        time.sleep(1.34)
+        late=emu.driver.execute_script(inspect)
+        pic=emu.getScreenshot()
+        errors=[l['message'][:160] for l in emu.driver.get_log('browser') if l.get('level')=='SEVERE']
+        print('Readout',i,name,early,late,errors[:1],flush=True)
+        store('attempt-'+str(i),name,t.checkResult(pic) or 'unmatched',pic,early=early,late=late,errors=errors[:1])
 if __name__ == '__main__':
     emu.setup()
     try:
-        kigb_boot()
+        emmy_counter()
     finally:
         emu.undoSetup()
