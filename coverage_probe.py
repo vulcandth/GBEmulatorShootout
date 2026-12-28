@@ -316,7 +316,9 @@ def nocash_ui():
                     options.append(values)
             win32gui.EnumChildWindows(h, child, None)
             store(label,str(i)+' '+title,'UI',screen,cls=cls,options=options)
-    for mode in ('configured',):
+    for mode in ('Color Gameboy','Standard Gameboy (fast)','Super Gameboy'):
+        ini.write_bytes(original_ini.replace(b'Automatic, prefer CGB',mode.encode('ascii')))
+        runs(mode, (which[1],color[0],'ashiepaws/bully.gb (DMG)'))
         if mode=='default':
             ini.write_bytes(b'')
         p=start(which[1])
@@ -352,7 +354,7 @@ def nocash_ui():
                     x,y,_,_=win32gui.GetWindowRect(active)
                     pyautogui.click(x+36,y+44)
                     time.sleep(.3)
-                    take('emulation')
+                    take(mode+'-emulation')
                     tap('f4')
                     take('hardware')
                 tap('esc')
@@ -446,6 +448,6 @@ def sgb_delays():
 if __name__ == '__main__':
     emu.setup()
     try:
-        {"Goomba":test_goomba_modes,"No$gmb":sgb_delays}[emu.name]()
+        nocash_ui()
     finally:
         emu.undoSetup()
