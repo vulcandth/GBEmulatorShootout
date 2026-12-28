@@ -86,7 +86,7 @@ jobs:
       extra_requirements: ${{ matrix.emulator == 'Emmy' && 'requirements-emmy.txt' || '' }}
 
   deploy-pages:
-    if: ${{ !cancelled() && needs.select.result == 'success' && github.ref == 'refs/heads/main' }}
+    if: ${{ false }}
     needs: [select, run]
     permissions:
       contents: write
