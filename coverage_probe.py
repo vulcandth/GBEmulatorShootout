@@ -445,9 +445,34 @@ def sgb_delays():
     for setting in ('Ignore past transfers (fast)','Full Delays (as in reality)'):
         config.write_bytes(ini.replace(b'Ignore past transfers (fast)',setting.encode()))
         runs(setting,sgb)
+def emmy_boot():
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+    for tag in ('dmg','cgb'):
+        util.download(f'https://gbdev.gg8.se/files/roms/bootroms/{tag}_boot.bin',
+                      f'emu/emmy/{tag}_boot.bin')
+    prepare_page = emu._prepare_page
+    def prepare():
+        prepare_page()
+        button = (By.CSS_SELECTOR, f'button[title="{emu.hardware}"]')
+        emu.driver.execute_cdp_cmd('Page.setInterceptFileChooserDialog',{'enabled':True})
+        try:
+            emu._wait(EC.element_to_be_clickable(button)).click()
+            emu._wait_for_id('upload-boot-rom').send_keys(os.path.abspath('emu/emmy/'+emu.hardware.lower()+'_boot.bin'))
+        finally:
+            emu.driver.execute_cdp_cmd('Page.setInterceptFileChooserDialog',{'enabled':False})
+        emu._wait(lambda d: 'toggled' in d.find_element(*button).get_attribute('class'))
+        emu._set_option('Boot ROM',True)
+    def launch(rom, *, model,required_features):
+        emu.hardware=model
+        return original(rom,model=model,required_features=required_features)
+    emu._prepare_page=prepare
+    emu.startProcess=launch
+    group=tuple(n for n in tests if '/boot_' in n)+('ashiepaws/bully.gb (DMG)','ashiepaws/bully.gb (GBC)')
+    runs('real-boot', which + group + basic + color[:1] + apu[:1])
 if __name__ == '__main__':
     emu.setup()
     try:
-        nocash_ui()
+        emmy_boot()
     finally:
         emu.undoSetup()
