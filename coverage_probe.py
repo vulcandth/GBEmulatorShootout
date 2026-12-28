@@ -516,9 +516,45 @@ def boot_checks():
         cfg.write_bytes(cfg.read_bytes().replace(b'Fast: true',b'Fast: false'))
         emu.startup_time=5.5
         runs('firmware', names + apu[:1])
+def kigb_boot():
+    cfg=Path('emu/kigb/kigb.cfg')
+    for tag in ('dmg','cgb'):
+        util.download(f'https://gbdev.gg8.se/files/roms/bootroms/{tag}_boot.bin',f'emu/kigb/{tag}_rom.bin')
+    p=start(which[0])
+    try:
+        time.sleep(1)
+        store('settings',which[0],'INFO',emu.getScreenshot())
+        hwnd=util.findWindow(emu.title_check)
+        win32gui.SetForegroundWindow(hwnd)
+        pyautogui.hotkey('alt','f4')
+        time.sleep(1)
+        if p.poll() is None:
+            pyautogui.press('enter')
+            time.sleep(1)
+        print('Exit',p.poll())
+    finally:
+        if p.poll() is None:p.terminate()
+    config=cfg.read_text(encoding='latin-1')
+    keys=[s.split('=')[0].strip() for s in config.splitlines() if '=' in s and ('BOOT' in s.upper() or 'BIOS' in s.upper())]
+    print('KiGB settings:',[s.split('=')[0] for s in config.splitlines() if '=' in s][:80])
+    print('Boot settings:',[s for s in config.splitlines() if s.split('=')[0].strip() in keys])
+    if not keys:
+        keys=['BOOT_ROM']
+    def with_bios(rom,*,model,required_features):
+        data=("SIZE_FACTOR = 1\nEMU_TYPE = %d\nPALETTE = 1\nGB_DEVICE = 1\n"
+              "GBC_REAL_COLOR = 1\nSGB_BORDER = 0\nEMU_SPEED = 2\n") % {DMG:1,CGB:2,SGB:4}[model]
+        for key in keys:
+            if ('CGB' in key or 'GBC' in key) and model==DMG: continue
+            data+=f'{key} = {flag}\n'
+        cfg.write_text(data)
+        return subprocess.Popen(["emu/kigb/kigb.exe", os.path.abspath(rom)], cwd="emu/kigb")
+    emu.startProcess=with_bios
+    emu.startup_time=4
+    for flag in (1,2):
+        runs('Boot-'+str(flag),which+tuple(n for n in tests if '/boot_' in n)+basic)
 if __name__ == '__main__':
     emu.setup()
     try:
-        boot_checks()
+        kigb_boot()
     finally:
         emu.undoSetup()
