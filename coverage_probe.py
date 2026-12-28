@@ -308,7 +308,7 @@ def nocash_ui():
                     options.append(values)
             win32gui.EnumChildWindows(h, child, None)
             store(label,str(i)+' '+title,'UI',screen,cls=cls,options=options)
-    for mode in ('configured','default'):
+    for mode in ('configured',):
         if mode=='default':
             ini.write_bytes(b'')
         p=start(which[1])
@@ -329,6 +329,20 @@ def nocash_ui():
                 x,y=win32gui.ClientToScreen(hwnd,(70,40))
                 pyautogui.rightClick(x,y)
                 take(mode+'-right')
+                popup = win32gui.FindWindow('#32768', None)
+                if popup and win32gui.IsWindowVisible(popup):
+                    l,t,r,b=win32gui.GetWindowRect(popup)
+                    pyautogui.click((l+r)//2,t+36)
+                else:
+                    tap('down')
+                    tap('down')
+                    tap('enter')
+                time.sleep(.5)
+                take('preferences')
+                active = win32gui.GetForegroundWindow()
+                if active and active!=hwnd and win32process.GetWindowThreadProcessId(active)[1]==pid:
+                    tap('f4')
+                    take('hardware')
                 tap('esc')
         finally:
             if emu.isProcessAlive(p):
@@ -387,6 +401,6 @@ def sgb_boot():
 if __name__ == '__main__':
     emu.setup()
     try:
-        sgb_boot()
+        nocash_ui()
     finally:
         emu.undoSetup()
