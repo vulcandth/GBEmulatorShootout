@@ -470,9 +470,20 @@ def emmy_boot():
     emu.startProcess=launch
     group=tuple(n for n in tests if '/boot_' in n)+('ashiepaws/bully.gb (DMG)','ashiepaws/bully.gb (GBC)')
     runs('real-boot', which + group + basic + color[:1] + apu[:1])
+def ares_colors():
+    for name in which + ('daid/stop_instr.gb (DMG)', 'daid/stop_instr.gb (GBC)', 'acid/dmg-acid2.gb') + basic:
+        t=tests[name]
+        proc=original(t.rom,model=t.model,required_features=t.required_features)
+        try:
+            time.sleep(8)
+            raw=util.getScreenshot(emu.title_check)
+            store('native',name,'INFO',raw,colors=raw.convert("RGB").getcolors(16),size=raw.size)
+        finally:
+            proc.terminate()
+            proc.wait(10)
 if __name__ == '__main__':
     emu.setup()
     try:
-        emmy_boot()
+        ares_colors()
     finally:
         emu.undoSetup()
