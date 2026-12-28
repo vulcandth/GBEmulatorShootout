@@ -410,9 +410,42 @@ def sgb_boot():
         firmware=system+'_boot.bin'
         util.download('https://gbdev.gg8.se/files/roms/bootroms/'+firmware,'emu/pyboy/'+firmware)
         runs(system,sgb)
+def test_goomba_modes():
+    # The two DMG targets whose cartridges also advertise CGB support.
+    def classic():
+        hwnd = util.findWindow(emu.title_check)
+        win32gui.SetForegroundWindow(hwnd)
+        time.sleep(1.2)
+        pyautogui.keyDown('a')
+        pyautogui.keyDown('s')
+        time.sleep(.25)
+        pyautogui.keyUp('s')
+        pyautogui.keyUp('a')
+        time.sleep(.4)
+        # Other Settings > Game Boy. Cycle from Prefer GBC over SGB to GB.
+        for count in (3,5):
+            for _ in range(count):
+                tap('down')
+            tap('x')
+        tap('x')
+        tap('z')
+        # Restart from the menu, as system selection applies on cartridge load.
+        for _ in range(6):
+            tap('down')
+        tap('x')
+        time.sleep(.5)
+    emu.postWindowCreation=classic
+    runs('classic', ('ashiepaws/bully.gb (DMG)','ashiepaws/strikethrough.gb',which[0]))
+
+def sgb_delays():
+    config=Path('emu/no$gmb/NO$GMB.INI')
+    ini=config.read_bytes().replace(b'Automatic, prefer CGB',b'Super Gameboy')
+    for setting in ('Ignore past transfers (fast)','Full Delays (as in reality)'):
+        config.write_bytes(ini.replace(b'Ignore past transfers (fast)',setting.encode()))
+        runs(setting,sgb)
 if __name__ == '__main__':
     emu.setup()
     try:
-        nocash_ui()
+        {"Goomba":test_goomba_modes,"No$gmb":sgb_delays}[emu.name]()
     finally:
         emu.undoSetup()
