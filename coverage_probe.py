@@ -496,9 +496,29 @@ def extended_blargg():
     for n in names:
         tests[n].runtime = 25 * emu.speed
     runs('extended', names)
+def boot_checks():
+    names = which + tuple(n for n in tests if '/boot_' in n) + basic + ('ashiepaws/bully.gb (DMG)', 'ashiepaws/bully.gb (GBC)', 'acid/cgb-acid2.gbc')
+    if emu.name == 'mGBA':
+        from unittest.mock import patch
+        launch = subprocess.Popen
+        def bios_args(args, **kw):
+            return launch([args[0], '-C', 'useBios=1', '-C', 'skipBios=0', *options, *args[1:]], **kw)
+        options=[]
+        for prefix,tag in (('gb','dmg'),('gbc','cgb'),('sgb','sgb')):
+            file=os.path.join(emu.path,tag+'_boot.bin')
+            util.download(f'https://gbdev.gg8.se/files/roms/bootroms/{tag}_boot.bin',file)
+            options.extend(['-C',prefix+'.bios='+os.path.abspath(file)])
+        with patch('subprocess.Popen',bios_args):
+            emu.startup_time=5.5
+            runs('firmware', names + sgb + apu[:1])
+    elif emu.name == 'ares':
+        cfg=Path('emu/ares/settings.bml')
+        cfg.write_bytes(cfg.read_bytes().replace(b'Fast: true',b'Fast: false'))
+        emu.startup_time=5.5
+        runs('firmware', names + apu[:1])
 if __name__ == '__main__':
     emu.setup()
     try:
-        extended_blargg()
+        boot_checks()
     finally:
         emu.undoSetup()
