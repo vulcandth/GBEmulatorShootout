@@ -106,8 +106,31 @@ def bgb_options():
     finally:
         if p.poll() is None:p.terminate()
 
+def register_cases():
+    from test import PCM
+    controls = ('acid/cgb-acid2.gbc','blargg/cgb_sound/01-registers.gb','samesuite/dma/gbc_dma_cont.gb')
+    pcm = tuple(n for n in color_cases if PCM in tests[n].required_features)
+    assert len(pcm)==57
+    assert PCM not in emu.features
+    runs('controls', controls)
+    # Only this experiment bypasses feature filtering in main. Keep every
+    # original ROM, feature request, model selection and reference unchanged.
+    runs('all-pcm',pcm)
+
+def gameroy_modes():
+    from copy import copy
+    runs('control', (which[0], 'acid/dmg-acid2.gb'))
+    for n in ('acid/cgb-acid2.gbc','acid/cgb-acid-hell.gbc','blargg/cgb_sound/01-registers.gb'):
+        # The runner accepts DMG only. Record its actual reaction to native
+        # Color cartridges as a negative control. Do not create CGB scores.
+        tests[n]=copy(tests[n])
+        tests[n].model=DMG
+        runs('mono-hardware', (n,))
+
 if __name__ == '__main__':
-    check = {'bgb': bgb_options, 'SameBoy': sameboy_profiles}.get(emu.name)
+    check = {'bgb': bgb_options, 'SameBoy': sameboy_profiles, 'gameroy': gameroy_modes}.get(emu.name)
+    if emu.name in ('binjgb','GambatteSpeedrun','Goomba','KiGB','No$gmb','VisualBoyAdvance','VisualBoyAdvance-M'):
+        check = register_cases
     if not check:
         raise ValueError(f'No hardware diagnostic registered for {emu.name}')
     emu.setup()
