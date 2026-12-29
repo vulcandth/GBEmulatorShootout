@@ -107,7 +107,7 @@ jobs:
           if ($env:TEST_NAME -cne 'all') {
             $filters += "--test-name=$env:TEST_NAME"
           }
-          python coverage_probe.py
+          python hardware_checks.py
 
       - name: Upload emulator results
         uses: actions/upload-artifact@v7

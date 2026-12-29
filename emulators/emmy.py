@@ -96,22 +96,28 @@ class Emmy(Emulator):
     def undoSetup(self):
         self._close_driver()
 
+    def _cpu_started(self, driver):
+        # Emmy refreshes its stats label after a full frame. A ROM can stop
+        # partway through that frame, so check the live counter first.
+        steps = driver.execute_script("return window.gbc?.cpu?.stepCounter")
+        if steps is not None:
+            return steps > 0
+        stats = driver.find_element(By.CSS_SELECTOR, "#emu-stats > div:first-child")
+        return any(c in "123456789" for c in stats.text)
+
     def startProcess(self, rom, *, model, required_features):
         systemmode = {DMG: "dmg-mode", CGB: "cgb-mode"}.get(model)
         if systemmode is None:
             return None
-        # A canvas can exist while the CPU is still at zero steps. Only retry
-        # startup, before a test has executed or any screenshot has been scored.
-        for attempt in range(3):
+        # A canvas can exist while the CPU is still at zero steps, sometimes
+        # on consecutive loads. Retry startup only, before scoring any frame.
+        attempts = 6
+        for attempt in range(attempts):
             self._reset_session()
             self._wait_for_id(systemmode, clickable=True).click()
             try:
                 self._wait_for_id("rom-input").send_keys(os.path.abspath(rom))
-                WebDriverWait(self.driver, 3, poll_frequency=0.1).until(
-                    lambda driver: any(c in "123456789" for c in driver.find_element(
-                        By.CSS_SELECTOR, "#emu-stats > div:first-child"
-                    ).text)
-                )
+                WebDriverWait(self.driver, 3, poll_frequency=0.1).until(self._cpu_started)
                 return self.driver
             except UnexpectedAlertPresentException as error:
                 if "Could not load ROM" in (error.alert_text or ""):
@@ -119,7 +125,7 @@ class Emmy(Emulator):
                     return None
                 raise
             except TimeoutException:
-                if attempt == 2:
+                if attempt + 1 == attempts:
                     raise
                 print(f"No CPU activity in Emmy while loading {rom}. Retrying startup.")
 
