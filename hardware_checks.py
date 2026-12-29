@@ -299,6 +299,23 @@ def vba_capture():
             finally:
                 emu.endProcess(p)
 
+def color_controls():
+    if emu.name == 'SameBoy':
+        sameboy_profiles(color_cases, ('agb-a',))
+        return
+    assert emu.name == 'bgb'
+    describe('emu/bgb/bgb.exe')
+    launch = subprocess.Popen
+    def realtime(args,**kw):
+        assert 'detectgba=0' in args and 'SystemMode=1' in args
+        shutil.copyfile('emulators/bgb.ini','emu/bgb/bgb.ini')
+        args = args.copy()
+        args[args.index('SoundOut=null')]='SoundOut=auto'
+        return launch([*args[:-1], '-set','WaitloopDetect=0',args[-1]], **kw)
+    emu.speed = 1
+    with patch('subprocess.Popen',realtime):
+        runs('realtime',color_cases)
+
 if __name__ == '__main__':
     check = {
         'frequency': frequency_checks,
@@ -306,6 +323,7 @@ if __name__ == '__main__':
         'graphics': {'bgb': bgb_timing_controls, 'SameBoy': sameboy_timing_controls}.get(emu.name),
         'monochrome': gameroy_modes,
         'vba-capture': vba_capture,
+        'controls': color_controls,
         'adapter': {'mGBA': mgba_launch, 'ares': ares_saves, 'gameroy': gameroy_realtime}.get(emu.name),
         'registers': register_cases,
     }.get(os.environ['TEST_NAME'])
