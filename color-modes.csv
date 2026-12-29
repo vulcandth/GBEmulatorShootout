@@ -1,0 +1,95 @@
+Test,Header,Cartridge,Requires PCM,BGB CGB,BGB DetectGBA,SameBoy CGB-C,SameBoy CGB-D,SameBoy CGB-E,SameBoy AGB-A,BGB 1x,BGB CGB vs SameBoy C screen match,BGB DetectGBA vs SameBoy AGB screen match,BGB CGB vs 1x screen match
+acid/which.gb (GBC),0x00,Monochrome on Color,no,INFO,INFO,INFO,INFO,INFO,INFO,INFO,True,False,True
+acid/cgb-acid2.gbc,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,False,True,True
+acid/cgb-acid-hell.gbc,0xC0,Color only,no,FAIL,FAIL,PASS,FAIL,PASS,PASS,FAIL,False,False,True
+blargg/interrupt_time.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/01-registers.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/02-len_ctr.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/03-trigger.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/04-sweep.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/05-sweep_details.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/06-overflow_on_trigger.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/07-len_sweep_period_sync.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/08-len_ctr_during_power.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/09-wave_read_while_on.gb,0xC0,Color only,no,PASS,FAIL,PASS,PASS,PASS,FAIL,PASS,True,True,True
+blargg/cgb_sound/10-wave_trigger_while_on.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/11-regs_after_power.gb,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+blargg/cgb_sound/12-wave.gb,0xC0,Color only,no,PASS,FAIL,PASS,PASS,PASS,FAIL,PASS,True,True,True
+daid/ppu_scanline_bgp.gb (GBC),0x00,Monochrome on Color,no,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+daid/stop_instr.gb (GBC),0x00,Monochrome on Color,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+daid/stop_instr_gbc_mode3.gb,0x00,Monochrome on Color,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+daid/speed_switch_timing_div.gbc,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+daid/speed_switch_timing_ly.gbc,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+daid/speed_switch_timing_stat.gbc,0xC0,Color only,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+ax6/rtc3test-1.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+ax6/rtc3test-2.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+ax6/rtc3test-3.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+mooneye/misc/boot_div-cgbABCDE.gb,0x00,Monochrome on Color,no,PASS,FAIL,PASS,PASS,PASS,FAIL,PASS,True,False,True
+mooneye/misc/boot_regs-cgb.gb,0x00,Monochrome on Color,no,PASS,FAIL,PASS,PASS,PASS,FAIL,PASS,True,True,True
+samesuite/apu/channel_1/channel_1_align.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_align_cpu.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_delay.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_duty.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_duty_delay.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,False,True,True
+samesuite/apu/channel_1/channel_1_freq_change.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_nrx2_glitch.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_nrx2_speed_change.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_1/channel_1_restart.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_restart_nrx2_glitch.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_1/channel_1_stop_div.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_stop_restart.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,False,True,True
+samesuite/apu/channel_1/channel_1_sweep.gb,0x80,Dual mode,yes,FAIL,FAIL,FAIL,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_1/channel_1_sweep_restart.gb,0x80,Dual mode,yes,FAIL,FAIL,FAIL,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_1/channel_1_sweep_restart_2.gb,0x80,Dual mode,no,FAIL,FAIL,PASS,FAIL,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_1/channel_1_volume.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_1/channel_1_volume_div.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_2/channel_2_align.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_align_cpu.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_delay.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_duty.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_duty_delay.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,False,True,True
+samesuite/apu/channel_2/channel_2_freq_change.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_nrx2_glitch.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_nrx2_speed_change.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_2/channel_2_restart.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_restart_nrx2_glitch.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_2/channel_2_stop_div.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_stop_restart.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,False,True,True
+samesuite/apu/channel_2/channel_2_volume.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_2/channel_2_volume_div.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_and_glitch.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_delay.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_first_sample.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_freq_change_delay.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_restart_delay.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_restart_during_delay.gb,0x80,Dual mode,yes,PASS,FAIL,PASS,PASS,PASS,FAIL,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_restart_stop_delay.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_shift_delay.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_shift_skip_delay.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_stop_delay.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_stop_div.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_wave_ram_locked_write.gb,0x00,Monochrome on Color,no,PASS,FAIL,PASS,PASS,PASS,FAIL,PASS,True,True,True
+samesuite/apu/channel_3/channel_3_wave_ram_sync.gb,0x80,Dual mode,yes,PASS,FAIL,PASS,PASS,PASS,FAIL,PASS,True,True,True
+samesuite/apu/channel_4/channel_4_align.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_4/channel_4_delay.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_4/channel_4_equivalent_frequencies.gb,0x80,Dual mode,yes,FAIL,FAIL,FAIL,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_4/channel_4_frequency_alignment.gb,0x80,Dual mode,yes,FAIL,FAIL,FAIL,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_4/channel_4_freq_change.gb,0x80,Dual mode,yes,FAIL,FAIL,FAIL,PASS,PASS,FAIL,FAIL,False,False,True
+samesuite/apu/channel_4/channel_4_lfsr.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_4/channel_4_lfsr15.gb,0x80,Dual mode,yes,FAIL,PASS,FAIL,PASS,PASS,PASS,FAIL,True,True,True
+samesuite/apu/channel_4/channel_4_lfsr_15_7.gb,0x80,Dual mode,yes,FAIL,FAIL,FAIL,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_4/channel_4_lfsr_7_15.gb,0x80,Dual mode,yes,FAIL,FAIL,FAIL,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_4/channel_4_lfsr_restart.gb,0x80,Dual mode,yes,FAIL,FAIL,PASS,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_4/channel_4_lfsr_restart_fast.gb,0x80,Dual mode,yes,FAIL,FAIL,PASS,PASS,PASS,PASS,FAIL,False,False,True
+samesuite/apu/channel_4/channel_4_volume_div.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/div_trigger_volume_10.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/div_write_trigger.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/div_write_trigger_10.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/div_write_trigger_volume.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/apu/div_write_trigger_volume_10.gb,0x80,Dual mode,yes,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/dma/gbc_dma_cont.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/dma/gdma_addr_mask.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/dma/hdma_lcd_off.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/dma/hdma_mode0.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+samesuite/ppu/blocking_bgpi_increase.gb,0x80,Dual mode,no,PASS,PASS,PASS,PASS,PASS,PASS,PASS,True,True,True
+ashiepaws/bully.gb (GBC),0x80,Dual mode,no,FAIL,FAIL,PASS,PASS,PASS,FAIL,FAIL,False,False,True
