@@ -48,3 +48,18 @@ The original artifacts are subject to GitHub's retention period.
 SameBoy is an independent implementation, so agreement helps diagnose model differences.
 Only measurements on verified hardware can establish a new hardware reference.
 The audit does not modify the catalog, emulator results, pass images or comparison tolerance.
+
+## Replay the launcher checks
+
+Download the [VBA border captures](https://github.com/vulcandth/GBEmulatorShootout/actions/runs/52423061200)
+and [Mode 3 STOP trials](https://github.com/vulcandth/GBEmulatorShootout/actions/runs/52423615136)
+using the same folder layout. From the checkout you want to test, run the following
+command with the path to the script on this diagnostic branch.
+
+```
+python -B replay_launchers.py --runs runs
+```
+
+This checks the BGB and mGBA command lines for all 264 cases. It replays 35
+VBA windows including 34 native screenshot comparisons and 33 Mode 3 STOP trials
+against the current checkout. No emulator process starts during this check.
