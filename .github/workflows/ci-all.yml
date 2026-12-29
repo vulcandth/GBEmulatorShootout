@@ -43,6 +43,7 @@ on:
           - adapter
           - vba-capture
           - controls
+          - vba-border
 
 permissions:
   contents: read
@@ -79,6 +80,7 @@ jobs:
             'adapter' { @('gameroy','mGBA','ares') }
             'vba-capture' { 'VisualBoyAdvance' }
             'controls' { @('bgb','SameBoy') }
+            'vba-border' { 'VisualBoyAdvance' }
             default { throw 'Unknown diagnostic group' }
           }
           $emulators = @($emulators | Where-Object { $_ -in $targets })

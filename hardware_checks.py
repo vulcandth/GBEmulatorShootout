@@ -316,6 +316,52 @@ def color_controls():
     with patch('subprocess.Popen',realtime):
         runs('realtime',color_cases)
 
+def vba_border():
+    from copy import copy
+    import time
+    import pyautogui
+    from PIL import Image
+    import win32gui
+    import win32process
+    import util
+    from coverage_probe import start, store
+    describe('emu/vba/VisualBoyAdvance-SDL.exe')
+    folder = Path('emu/vba')
+    emu.config = emu.config.replace('video=1','video=0').replace('disableStatus=0','disableStatus=1').replace('borderOn=0','borderOn=1')
+    selected = which + ('daid/stop_instr_gbc_mode3.gb','acid/dmg-acid2.gb',color[0],
+                         'blargg/cpu_instrs/04-op_r,imm.gb','samesuite/apu/channel_1/channel_1_restart.gb',
+                         'ashiepaws/strikethrough.gb') + sgb
+    selected += tuple(n for n in tests if n.startswith('mealybug-tearoom-tests/'))
+    for i,name in enumerate(selected):
+        case = copy(tests[name])
+        prefix = f'border-{i}-'
+        dest = folder/(prefix+Path(case.rom).suffix)
+        shutil.copyfile(case.rom,dest)
+        case.rom = str(dest)
+        tests[name]=case
+        p = start(name)
+        assert p
+        try:
+            time.sleep(2.5 if name.startswith('blargg') else .95)
+            screen = util.getScreenshot(emu.title_check)
+            store('window',name,'INFO',screen,size=screen.size)
+            if screen.size==(256,224):
+                frame=screen.crop((48,41,208,185))
+                store('center',name,case.checkResult(frame) or case.getDefaultResult(),frame)
+            hwnd = win32gui.GetForegroundWindow()
+            if win32process.GetWindowThreadProcessId(hwnd)[1] != p.pid:
+                raise RuntimeError('SDL window lost foreground')
+            pyautogui.keyDown('f12')
+            time.sleep(.15)
+            pyautogui.keyUp('f12')
+            time.sleep(.42)
+            native=list(folder.glob(prefix+'*.png'))+list(folder.glob(prefix+'*.bmp'))
+            if native:
+                with Image.open(sorted(native)[-1]) as image:
+                    store('native',name,'INFO',image.convert('RGB'),size=image.size)
+        finally:
+            emu.endProcess(p)
+
 if __name__ == '__main__':
     check = {
         'frequency': frequency_checks,
@@ -324,6 +370,7 @@ if __name__ == '__main__':
         'monochrome': gameroy_modes,
         'vba-capture': vba_capture,
         'controls': color_controls,
+        'vba-border': vba_border,
         'adapter': {'mGBA': mgba_launch, 'ares': ares_saves, 'gameroy': gameroy_realtime}.get(emu.name),
         'registers': register_cases,
     }.get(os.environ['TEST_NAME'])
