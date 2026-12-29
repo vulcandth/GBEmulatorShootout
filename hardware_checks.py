@@ -209,7 +209,9 @@ def ares_saves():
             if f.is_file() and f.suffix.lower() in ('.ram','.rtc','.sav','.srm')],flush=True)
     def separate(args,**kw):
         rom = Path(args[-1])
-        dest = rom.with_name(f'isolated-{len(files)}'+rom.suffix)
+        # ares replaces the window title with the cartridge's filename.
+        # Keep the substring that the stock adapter uses to find its window.
+        dest = rom.with_name(f'ares-isolated-{len(files)}'+rom.suffix)
         files.append(dest)
         shutil.copyfile(rom,dest)
         return launch([*args[:-1],str(dest)],**kw)
