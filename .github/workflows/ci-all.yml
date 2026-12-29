@@ -40,6 +40,7 @@ on:
           - graphics
           - registers
           - monochrome
+          - adapter
 
 permissions:
   contents: read
@@ -73,6 +74,7 @@ jobs:
             'graphics' { @('bgb','SameBoy') }
             'registers' { $noPCM }
             'monochrome' { 'gameroy' }
+            'adapter' { @('gameroy','mGBA','ares') }
             default { throw 'Unknown diagnostic group' }
           }
           $emulators = @($emulators | Where-Object { $_ -in $targets })

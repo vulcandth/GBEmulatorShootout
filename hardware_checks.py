@@ -174,12 +174,91 @@ def frequency_checks():
     else:
         runs('adapter', group)
 
+def mgba_launch():
+    import util
+    from coverage_probe import clock
+    describe(Path(emu.path)/'mgba-sdl.exe')
+    launch = subprocess.Popen
+    firmware = []
+    def set_options(args, **kw):
+        model = next(a.split('=')[1] for a in args if a.startswith('gb.model='))
+        opts = ['-C', 'cgb.hybridModel='+model, '-C', 'cgb.sgbModel='+model]
+        return launch([*args[:-1], *opts, *firmware, args[-1]], **kw)
+    mixed = tuple(n for n in tests if n.startswith('ashiepaws/'))
+    controls = which + mixed + (color[0], apu[0], color[-1])
+    runs('original', controls)
+    with patch('subprocess.Popen', set_options):
+        runs('hybrid', controls)
+        firmware = ['-C', 'useBios=1', '-C', 'skipBios=0']
+        for name, model in [('gb', 'dmg'), ('gbc', 'cgb')]:
+            path = Path(emu.path)/(model+'_boot.bin')
+            util.download(f'https://gbdev.gg8.se/files/roms/bootroms/{model}_boot.bin',str(path))
+            firmware += ['-C', name+'.bios='+str(path.resolve())]
+        emu.startup_time = 5.5
+        runs('hybrid-boot', controls)
+        firmware = ['-C', 'fpsTarget='+str(4194304/70224), '-C','audioSync=1', '-C','videoSync=0']
+        runs('hardware-rate', clock+('cpp/latch-rtc-test.gb','cpp/rtc-invalid-banks-test.gb'))
+
+def ares_saves():
+    from coverage_probe import clock
+    paths = Path('emu/ares')
+    group = clock + tuple(n for n in tests if n.startswith('cpp/') and ('rtc' in n or 'mbc' in n))
+    launch = subprocess.Popen
+    def sidecars():
+        print('Save files', [(f.name,f.stat().st_size) for f in paths.rglob('*')
+            if f.is_file() and f.suffix.lower() in ('.ram','.rtc','.sav','.srm')],flush=True)
+    def separate(args,**kw):
+        rom = Path(args[-1])
+        dest = rom.with_name(f'isolated-{len(files)}'+rom.suffix)
+        files.append(dest)
+        shutil.copyfile(rom,dest)
+        return launch([*args[:-1],str(dest)],**kw)
+    files = []
+    for n in group:
+        runs('shared', (n,))
+        sidecars()
+    with patch('subprocess.Popen', separate):
+        for n in group:
+            runs('isolated', (n,))
+            sidecars()
+
+def gameroy_realtime():
+    group = [
+        'blargg/oam_bug/2-causes.gb',
+        'blargg/oam_bug/4-scanline_timing.gb',
+        'blargg/oam_bug/5-timing_bug.gb',
+        'blargg/oam_bug/8-instr_effect.gb',
+        'daid/ppu_scanline_bgp.gb (DMG)',
+        'daid/stop_instr.gb (DMG)',
+        'ashiepaws/bully.gb (DMG)',
+        'ashiepaws/strikethrough.gb',
+        'cpp/rtc-invalid-banks-test.gb',
+        'cpp/latch-rtc-test.gb',
+        'mealybug-tearoom-tests/ppu/m3_lcdc_bg_en_change.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change_variant.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_lcdc_obj_size_change.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_lcdc_obj_size_change_scx.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple_wx.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_scx_high_5_bits.gb (DMG)',
+        'mealybug-tearoom-tests/ppu/m3_scy_change.gb (DMG)',
+    ]
+    launch = subprocess.Popen
+    def normal(args,**kw):
+        assert '--frame-skip' in args
+        return launch([arg for arg in args if arg != '--frame-skip'],**kw)
+    emu.speed = 1
+    with patch('subprocess.Popen', normal):
+        runs('realtime', [which[0], 'acid/dmg-acid2.gb', basic[1]] + group)
+
 if __name__ == '__main__':
     check = {
         'frequency': frequency_checks,
         'color': {'bgb': compare_bgb, 'SameBoy': sameboy_profiles}.get(emu.name),
         'graphics': {'bgb': bgb_timing_controls, 'SameBoy': sameboy_timing_controls}.get(emu.name),
         'monochrome': gameroy_modes,
+        'adapter': {'mGBA': mgba_launch, 'ares': ares_saves, 'gameroy': gameroy_realtime}.get(emu.name),
         'registers': register_cases,
     }.get(os.environ['TEST_NAME'])
     if not check:
