@@ -45,6 +45,7 @@ on:
           - controls
           - vba-border
           - stop-mode3
+          - color-ppu
 
 permissions:
   contents: read
@@ -83,6 +84,7 @@ jobs:
             'controls' { @('bgb','SameBoy') }
             'vba-border' { 'VisualBoyAdvance' }
             'stop-mode3' { @('Beaten Dying Moon','Emulicious','GSE','GambatteSpeedrun','No$gmb','PyBoy','SameBoy','ares','bgb','binjgb','docboy') }
+            'color-ppu' { $emulators | Where-Object { $_ -ne 'gameroy' } }
             default { throw 'Unknown diagnostic group' }
           }
           $emulators = @($emulators | Where-Object { $_ -in $targets })

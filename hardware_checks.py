@@ -180,13 +180,19 @@ def mgba_launch():
     describe(Path(emu.path)/'mgba-sdl.exe')
     launch = subprocess.Popen
     firmware = []
+    def original_options(args, **kw):
+        # Recreate the old control by omitting the two hybrid options.
+        kept = [args[0]]
+        for i in range(1, len(args)-1, 2):
+            if not args[i+1].startswith(('cgb.hybridModel=', 'cgb.sgbModel=')):
+                kept.extend(args[i:i+2])
+        return launch([*kept, args[-1]], **kw)
     def set_options(args, **kw):
-        model = next(a.split('=')[1] for a in args if a.startswith('gb.model='))
-        opts = ['-C', 'cgb.hybridModel='+model, '-C', 'cgb.sgbModel='+model]
-        return launch([*args[:-1], *opts, *firmware, args[-1]], **kw)
+        return launch([*args[:-1], *firmware, args[-1]], **kw)
     mixed = tuple(n for n in tests if n.startswith('ashiepaws/'))
     controls = which + mixed + (color[0], apu[0], color[-1])
-    runs('original', controls)
+    with patch('subprocess.Popen', original_options):
+        runs('original', controls)
     with patch('subprocess.Popen', set_options):
         runs('hybrid', controls)
         firmware = ['-C', 'useBios=1', '-C', 'skipBios=0']
@@ -265,7 +271,7 @@ def vba_capture():
     from coverage_probe import start, store
     describe('emu/vba/VisualBoyAdvance-SDL.exe')
     folder = Path('emu/vba')
-    config = emu.config
+    config = emu.config.replace('video=0','video=1').replace('borderOn=1','borderOn=0')
     for scale in (2,1,3):
         emu.config = config.replace('video=1',f'video={scale-1}').replace('disableStatus=0','disableStatus=1')
         for i,name in enumerate(('daid/stop_instr_gbc_mode3.gb','acid/dmg-acid2.gb',color[0],
@@ -283,8 +289,6 @@ def vba_capture():
                 time.sleep(2.5 if name.startswith('blargg') else .95)
                 screen = util.getScreenshot(emu.title_check)
                 store(f'window-{scale}',name,'INFO',screen,size=screen.size)
-                if scale==2:
-                    store('adapter',name,'INFO',emu.getScreenshot())
                 hwnd = win32gui.GetForegroundWindow()
                 if win32process.GetWindowThreadProcessId(hwnd)[1] != p.pid:
                     raise RuntimeError('SDL window lost foreground')
@@ -390,6 +394,23 @@ def stop_mode3():
             store('first',str(trial),verdict,frame,time=when-begin)
         store('final',str(trial),result.result,result.screenshot,time=time.monotonic()-begin)
 
+def color_ppu():
+    from copy import copy
+    from testroms import mealybug
+    # Retain both C and D reference sets for offline comparison. Record one
+    # final frame per ROM. A match on the C image has no scoring effect.
+    common = {t.rom for t in mealybug.cgbds}
+    names = []
+    for item in mealybug.cgbcs:
+        if item.rom in common:
+            name = Path(item.rom).name
+            tests[name] = copy(item)
+            tests[name].early_exit = False
+            names.append(name)
+    assert len(names) == len(common) == 20
+    runs('hardware', (which[1],))
+    runs('comparison', names)
+
 if __name__ == '__main__':
     check = {
         'frequency': frequency_checks,
@@ -400,6 +421,7 @@ if __name__ == '__main__':
         'controls': color_controls,
         'vba-border': vba_border,
         'stop-mode3': stop_mode3,
+        'color-ppu': color_ppu,
         'adapter': {'mGBA': mgba_launch, 'ares': ares_saves, 'gameroy': gameroy_realtime}.get(emu.name),
         'registers': register_cases,
     }.get(os.environ['TEST_NAME'])
