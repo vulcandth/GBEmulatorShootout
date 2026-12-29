@@ -57,8 +57,57 @@ def sameboy_profiles():
                 raise RuntimeError('No model diagnostic for '+revision)
             runs(revision,color_cases[1:])
 
+def bgb_options():
+    import time
+    import pyautogui
+    import win32gui
+    import win32process
+    from coverage_probe import start, store
+    import util
+    describe('emu/bgb/bgb.exe')
+    p = start(which[1])
+    assert p
+    try:
+        hwnd = util.findWindow(emu.title_check)
+        win32gui.SetForegroundWindow(hwnd)
+        def capture(label):
+            time.sleep(.4)
+            win = win32gui.GetForegroundWindow()
+            if win32process.GetWindowThreadProcessId(win)[1] != p.pid:
+                print('BGB lost foreground',label)
+                return None
+            x,y,x2,y2=win32gui.GetWindowRect(win)
+            name = win32gui.GetWindowText(win)
+            if min(x,y) < 0 or x2-x>1250 or y2-y>960: return None
+            img=pyautogui.screenshot(region=(x,y,x2-x,y2-y))
+            store('windows',label,'INFO',img,title=name,size=img.size)
+            return name
+        pyautogui.press('f11')
+        title=capture('options')
+        if not title or 'option' not in title.lower():
+            pyautogui.press('esc')
+            x,y=win32gui.ClientToScreen(hwnd,(23,23))
+            pyautogui.rightClick(x,y)
+            time.sleep(.28)
+            pyautogui.press('o')
+            title=capture('menu')
+        if title and 'option' in title.lower():
+            for i in range(1,18):
+                pyautogui.hotkey('ctrl','tab')
+                if not capture(f'options {i}'): break
+            pyautogui.press('esc')
+            time.sleep(.25)
+        win32gui.PostMessage(hwnd,0x10,0,0)
+        try: p.wait(4)
+        except subprocess.TimeoutExpired: p.terminate()
+        ini=Path('emu/bgb/bgb.ini').read_text(encoding='latin-1')
+        keys=[line.split('=')[0] for line in ini.splitlines() if '=' in line]
+        print('Option keys',sorted(set(keys)),flush=True)
+    finally:
+        if p.poll() is None:p.terminate()
+
 if __name__ == '__main__':
-    check = {'bgb': compare_bgb, 'SameBoy': sameboy_profiles}.get(emu.name)
+    check = {'bgb': bgb_options, 'SameBoy': sameboy_profiles}.get(emu.name)
     if not check:
         raise ValueError(f'No hardware diagnostic registered for {emu.name}')
     emu.setup()
