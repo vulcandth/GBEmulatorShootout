@@ -103,10 +103,6 @@ jobs:
           EMULATOR: ${{ inputs.emulator }}
           TEST_NAME: ${{ inputs.test }}
         run: |
-          $filters = @()
-          if ($env:TEST_NAME -cne 'all') {
-            $filters += "--test-name=$env:TEST_NAME"
-          }
           python hardware_checks.py
 
       - name: Upload emulator results

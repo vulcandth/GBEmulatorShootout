@@ -157,10 +157,31 @@ def bgb_timing_controls():
 def sameboy_timing_controls():
     sameboy_profiles(timing_controls(),('cgb-c','cgb-d','cgb-e','agb-a'))
 
+def frequency_checks():
+    from test import PCM, Test
+    assert PCM in emu.features
+    group = [which[1]]
+    for suffix in ('cgb0BC', 'cgbDE', 'A'):
+        name = f'samesuite/apu/channel_1/channel_1_freq_change_timing-{suffix}.gb'
+        # Read the ROM's own verdict on the final frame. Two variants do not
+        # have reference screenshots. Never share the DE reference with them.
+        tests[name] = Test(name, model=CGB, runtime=1.5, required_features=(PCM,), early_exit=False)
+        group.append(name)
+    if emu.name == 'bgb':
+        compare_bgb(group)
+    elif emu.name == 'SameBoy':
+        sameboy_profiles(group, ('cgb-c', 'cgb-d', 'cgb-e', 'agb-a'))
+    else:
+        runs('adapter', group)
+
 if __name__ == '__main__':
-    check = {'bgb': bgb_timing_controls, 'SameBoy': sameboy_timing_controls, 'gameroy': gameroy_modes}.get(emu.name)
-    if emu.name in ('binjgb','GambatteSpeedrun','Goomba','KiGB','No$gmb','VisualBoyAdvance','VisualBoyAdvance-M'):
-        check = register_cases
+    check = {
+        'frequency': frequency_checks,
+        'color': {'bgb': compare_bgb, 'SameBoy': sameboy_profiles}.get(emu.name),
+        'graphics': {'bgb': bgb_timing_controls, 'SameBoy': sameboy_timing_controls}.get(emu.name),
+        'monochrome': gameroy_modes,
+        'registers': register_cases,
+    }.get(os.environ['TEST_NAME'])
     if not check:
         raise ValueError(f'No hardware diagnostic registered for {emu.name}')
     emu.setup()

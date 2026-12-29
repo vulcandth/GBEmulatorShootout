@@ -30,10 +30,16 @@ on:
           - VisualBoyAdvance
           - VisualBoyAdvance-M
       test:
-        description: Exact test name from the results table, or all
-        type: string
+        description: Diagnostic group (fork only)
+        type: choice
         required: true
-        default: all
+        default: frequency
+        options:
+          - frequency
+          - color
+          - graphics
+          - registers
+          - monochrome
 
 permissions:
   contents: read
@@ -55,15 +61,21 @@ jobs:
           EMULATOR: ${{ inputs.emulator }}
           TEST_NAME: ${{ inputs.test }}
         run: |
-          $filters = @()
-          if ($env:TEST_NAME -cne 'all') {
-            $filters += "--test-name=$env:TEST_NAME"
-          }
-          python main.py --dump-emulators-json @filters
+          python main.py --dump-emulators-json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $catalog = Get-Content -Raw emulators.json | ConvertFrom-Json
           $emulators = @($catalog.psobject.Properties.Name)
+          $noPCM = @('binjgb','GambatteSpeedrun','Goomba','KiGB','No$gmb','VisualBoyAdvance','VisualBoyAdvance-M')
+          $targets = switch ($env:TEST_NAME) {
+            'frequency' { $emulators | Where-Object { $_ -notin $noPCM -and $_ -ne 'gameroy' } }
+            'color' { @('bgb','SameBoy') }
+            'graphics' { @('bgb','SameBoy') }
+            'registers' { $noPCM }
+            'monochrome' { 'gameroy' }
+            default { throw 'Unknown diagnostic group' }
+          }
+          $emulators = @($emulators | Where-Object { $_ -in $targets })
           if ($env:EMULATOR -ne 'all') {
             $emulators = @($emulators | Where-Object { $_ -eq $env:EMULATOR })
             if (!$emulators.Count) { throw "Unknown emulator '$env:EMULATOR'" }
