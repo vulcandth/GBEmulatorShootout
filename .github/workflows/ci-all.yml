@@ -41,6 +41,7 @@ on:
           - registers
           - monochrome
           - adapter
+          - vba-capture
 
 permissions:
   contents: read
@@ -75,6 +76,7 @@ jobs:
             'registers' { $noPCM }
             'monochrome' { 'gameroy' }
             'adapter' { @('gameroy','mGBA','ares') }
+            'vba-capture' { 'VisualBoyAdvance' }
             default { throw 'Unknown diagnostic group' }
           }
           $emulators = @($emulators | Where-Object { $_ -in $targets })

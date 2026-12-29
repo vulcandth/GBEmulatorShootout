@@ -252,12 +252,60 @@ def gameroy_realtime():
     with patch('subprocess.Popen', normal):
         runs('realtime', [which[0], 'acid/dmg-acid2.gb', basic[1]] + group)
 
+def vba_capture():
+    import time
+    from copy import copy
+    import pyautogui
+    import win32gui
+    import win32process
+    from PIL import Image
+    import util
+    from coverage_probe import start, store
+    describe('emu/vba/VisualBoyAdvance-SDL.exe')
+    folder = Path('emu/vba')
+    config = emu.config
+    for scale in (2,1,3):
+        emu.config = config.replace('video=1',f'video={scale-1}').replace('disableStatus=0','disableStatus=1')
+        for i,name in enumerate(('daid/stop_instr_gbc_mode3.gb','acid/dmg-acid2.gb',color[0],
+                                'blargg/cpu_instrs/04-op_r,imm.gb', 'samesuite/apu/channel_1/channel_1_restart.gb',
+                                'ashiepaws/strikethrough.gb')):
+            case = copy(tests[name])
+            prefix = f'screen-{scale}x-{i}'
+            dest = folder/(prefix+Path(case.rom).suffix)
+            shutil.copyfile(case.rom,dest)
+            case.rom = str(dest)
+            tests[name]=case
+            p = start(name)
+            assert p
+            try:
+                time.sleep(2.5 if name.startswith('blargg') else .95)
+                screen = util.getScreenshot(emu.title_check)
+                store(f'window-{scale}',name,'INFO',screen,size=screen.size)
+                if scale==2:
+                    store('adapter',name,'INFO',emu.getScreenshot())
+                hwnd = win32gui.GetForegroundWindow()
+                if win32process.GetWindowThreadProcessId(hwnd)[1] != p.pid:
+                    raise RuntimeError('SDL window lost foreground')
+                pyautogui.keyDown('f12')
+                time.sleep(.15)
+                pyautogui.keyUp('f12')
+                time.sleep(.42)
+                native=list(folder.glob(prefix+'*.png'))+list(folder.glob(prefix+'*.bmp'))
+                if native:
+                    with Image.open(sorted(native)[-1]) as image:
+                        store(f'native-{scale}',name,'INFO',image.convert('RGB'),size=image.size)
+                else:
+                    print('No native screenshot',prefix,[p.name for p in folder.glob('*.png')][:3])
+            finally:
+                emu.endProcess(p)
+
 if __name__ == '__main__':
     check = {
         'frequency': frequency_checks,
         'color': {'bgb': compare_bgb, 'SameBoy': sameboy_profiles}.get(emu.name),
         'graphics': {'bgb': bgb_timing_controls, 'SameBoy': sameboy_timing_controls}.get(emu.name),
         'monochrome': gameroy_modes,
+        'vba-capture': vba_capture,
         'adapter': {'mGBA': mgba_launch, 'ares': ares_saves, 'gameroy': gameroy_realtime}.get(emu.name),
         'registers': register_cases,
     }.get(os.environ['TEST_NAME'])
