@@ -39,8 +39,26 @@ def compare_bgb():
         for flag in (0,1):
             runs('DetectGBA='+str(flag), color_cases + (which[0],basic[1]) + sgb)
 
+def sameboy_profiles():
+    describe('emu/sameboy/sameboy.exe')
+    directory = Path('emu/sameboy')
+    for file in sorted(directory.glob('cgb*boot.bin')):
+        print('CGB boot',file.name,hashlib.sha256(file.read_bytes()).hexdigest())
+    launch = subprocess.Popen
+    def set_model(args, **kw):
+        if args[0].lower().endswith('sameboy.exe'):
+            args = [args[0],'--model',revision,*args[1:]]
+        return launch(args,**kw)
+    with patch('subprocess.Popen',set_model):
+        for revision in ('cgb-c','cgb-d','cgb-e'):
+            runs(revision,color_cases[:1])
+            from coverage_probe import output
+            if not output[revision][color_cases[0]]['screenshot']:
+                raise RuntimeError('No model diagnostic for '+revision)
+            runs(revision,color_cases[1:])
+
 if __name__ == '__main__':
-    check = {'bgb': compare_bgb}.get(emu.name)
+    check = {'bgb': compare_bgb, 'SameBoy': sameboy_profiles}.get(emu.name)
     if not check:
         raise ValueError(f'No hardware diagnostic registered for {emu.name}')
     emu.setup()
