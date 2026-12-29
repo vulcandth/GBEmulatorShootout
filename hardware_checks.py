@@ -174,12 +174,7 @@ def frequency_checks():
     else:
         runs('adapter', group)
 
-def mgba_launch():
-    import util
-    from coverage_probe import clock
-    describe(Path(emu.path)/'mgba-sdl.exe')
-    launch = subprocess.Popen
-    firmware = []
+def mgba_options_without_hybrid(launch):
     def original_options(args, **kw):
         # Recreate the old control by omitting the two hybrid options.
         kept = [args[0]]
@@ -187,11 +182,19 @@ def mgba_launch():
             if not args[i+1].startswith(('cgb.hybridModel=', 'cgb.sgbModel=')):
                 kept.extend(args[i:i+2])
         return launch([*kept, args[-1]], **kw)
+    return original_options
+
+def mgba_launch():
+    import util
+    from coverage_probe import clock
+    describe(Path(emu.path)/'mgba-sdl.exe')
+    launch = subprocess.Popen
+    firmware = []
     def set_options(args, **kw):
         return launch([*args[:-1], *firmware, args[-1]], **kw)
     mixed = tuple(n for n in tests if n.startswith('ashiepaws/'))
     controls = which + mixed + (color[0], apu[0], color[-1])
-    with patch('subprocess.Popen', original_options):
+    with patch('subprocess.Popen', mgba_options_without_hybrid(launch)):
         runs('original', controls)
     with patch('subprocess.Popen', set_options):
         runs('hybrid', controls)
@@ -411,6 +414,34 @@ def color_ppu():
     runs('hardware', (which[1],))
     runs('comparison', names)
 
+def mgba_frames():
+    from coverage_probe import start, store
+    import time
+    describe(Path(emu.path)/'mgba-sdl.exe')
+    name='mealybug-tearoom-tests/ppu/m3_window_timing_wx_0.gb (DMG)'
+    assert Path(tests[name].rom).read_bytes()[0x143] == 0
+    launch = subprocess.Popen
+    for trial in range(1,4):
+        for profile,func in [('original',mgba_options_without_hybrid(launch)),('hybrid',launch)]:
+            with patch('subprocess.Popen',func):
+                p=start(name)
+            assert p
+            try:
+                records={}
+                started=time.monotonic()
+                while time.monotonic()-started < 7.5:
+                    frame=emu.getScreenshot()
+                    assert frame and frame.size==(160,144)
+                    signature=hashlib.sha256(frame.convert('RGB').tobytes()).hexdigest()
+                    record=records.setdefault(signature,[frame,[]])
+                    record[1].append(round(time.monotonic()-started,3))
+                    time.sleep(.083)
+                for signature,(frame,times) in records.items():
+                    store(f'{profile}-{trial}',signature,tests[name].checkResult(frame) or 'FAIL',
+                          frame,observed=times)
+            finally:
+                emu.endProcess(p)
+
 if __name__ == '__main__':
     check = {
         'frequency': frequency_checks,
@@ -422,6 +453,7 @@ if __name__ == '__main__':
         'vba-border': vba_border,
         'stop-mode3': stop_mode3,
         'color-ppu': color_ppu,
+        'mgba-frames': mgba_frames,
         'adapter': {'mGBA': mgba_launch, 'ares': ares_saves, 'gameroy': gameroy_realtime}.get(emu.name),
         'registers': register_cases,
     }.get(os.environ['TEST_NAME'])
