@@ -25,7 +25,7 @@ def describe(exe):
     print('Version',description,flush=True)
     Path('binary.json').write_text(json.dumps(description))
 
-def compare_bgb():
+def compare_bgb(group=None):
     describe('emu/bgb/bgb.exe')
     launch = subprocess.Popen
     def set_detection(args,**kw):
@@ -37,9 +37,9 @@ def compare_bgb():
         return launch(args,**kw)
     with patch('subprocess.Popen', set_detection):
         for flag in (0,1):
-            runs('DetectGBA='+str(flag), color_cases + (which[0],basic[1]) + sgb)
+            runs('DetectGBA='+str(flag), group or color_cases + (which[0],basic[1]) + sgb)
 
-def sameboy_profiles():
+def sameboy_profiles(group=color_cases,revisions=('cgb-c','cgb-d','cgb-e')):
     describe('emu/sameboy/sameboy.exe')
     directory = Path('emu/sameboy')
     for file in sorted(directory.glob('cgb*boot.bin')):
@@ -50,12 +50,12 @@ def sameboy_profiles():
             args = [args[0],'--model',revision,*args[1:]]
         return launch(args,**kw)
     with patch('subprocess.Popen',set_model):
-        for revision in ('cgb-c','cgb-d','cgb-e'):
-            runs(revision,color_cases[:1])
+        for revision in revisions:
+            runs(revision,group[:1])
             from coverage_probe import output
-            if not output[revision][color_cases[0]]['screenshot']:
+            if not output[revision][group[0]]['screenshot']:
                 raise RuntimeError('No model diagnostic for '+revision)
-            runs(revision,color_cases[1:])
+            runs(revision,group[1:])
 
 def bgb_options():
     import time
@@ -84,15 +84,19 @@ def bgb_options():
             return name
         pyautogui.press('f11')
         title=capture('options')
-        if not title or 'option' not in title.lower():
+        if not title or 'control panel' not in title.lower():
             pyautogui.press('esc')
             x,y=win32gui.ClientToScreen(hwnd,(23,23))
             pyautogui.rightClick(x,y)
             time.sleep(.28)
             pyautogui.press('o')
             title=capture('menu')
-        if title and 'option' in title.lower():
-            for i in range(1,18):
+        if title and 'control panel' in title.lower():
+            panel = win32gui.GetForegroundWindow()
+            x,y,x2,y2=win32gui.GetWindowRect(panel)
+            pyautogui.click(x+int((x2-x)*.38),y+int((y2-y)*.115))
+            capture('system')
+            for i in range(1,9):
                 pyautogui.hotkey('ctrl','tab')
                 if not capture(f'options {i}'): break
             pyautogui.press('esc')
@@ -127,8 +131,34 @@ def gameroy_modes():
         tests[n].model=DMG
         runs('mono-hardware', (n,))
 
+def timing_controls():
+    from copy import copy
+    from testroms import mealybug as m
+    from util import compareImage
+    cgb_d = {t.rom: t for t in m.cgbds}
+    names=[]
+    for case in m.cgbcs:
+        alt = cgb_d.get(case.rom)
+        if not alt or compareImage(case.pass_result[0],alt.pass_result[0]):
+            continue
+        # Wait until the end regardless of which model the first frames resemble.
+        t = copy(case)
+        t.early_exit = False
+        name = Path(t.rom).name
+        tests[name] = t
+        names.append(name)
+    assert len(names)==7
+    return (which[1],) + tuple(names)
+
+def bgb_timing_controls():
+    compare_bgb(timing_controls())
+    bgb_options()
+
+def sameboy_timing_controls():
+    sameboy_profiles(timing_controls(),('cgb-c','cgb-d','cgb-e','agb-a'))
+
 if __name__ == '__main__':
-    check = {'bgb': bgb_options, 'SameBoy': sameboy_profiles, 'gameroy': gameroy_modes}.get(emu.name)
+    check = {'bgb': bgb_timing_controls, 'SameBoy': sameboy_timing_controls, 'gameroy': gameroy_modes}.get(emu.name)
     if emu.name in ('binjgb','GambatteSpeedrun','Goomba','KiGB','No$gmb','VisualBoyAdvance','VisualBoyAdvance-M'):
         check = register_cases
     if not check:
