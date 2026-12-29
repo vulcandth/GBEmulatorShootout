@@ -362,6 +362,32 @@ def vba_border():
         finally:
             emu.endProcess(p)
 
+def stop_mode3():
+    from copy import copy
+    import time
+    from coverage_probe import store
+    name = 'daid/stop_instr_gbc_mode3.gb'
+    case = copy(tests[name])
+    # PASS is drawn before the CPU executes STOP. Record the first match and
+    # the final image independently, using the existing runner's time budget.
+    case.early_exit = False
+    check = case.checkResult
+    first = []
+    def observe(frame):
+        result = check(frame)
+        if result and not first:
+            first.append((result,frame.copy(),time.monotonic()))
+        return result
+    case.checkResult = observe
+    for trial in (1,2,3):
+        first.clear()
+        begin = time.monotonic()
+        result = emu.run(case)
+        if first:
+            verdict,frame,when=first[0]
+            store('first',str(trial),verdict,frame,time=when-begin)
+        store('final',str(trial),result.result,result.screenshot,time=time.monotonic()-begin)
+
 if __name__ == '__main__':
     check = {
         'frequency': frequency_checks,
@@ -371,6 +397,7 @@ if __name__ == '__main__':
         'vba-capture': vba_capture,
         'controls': color_controls,
         'vba-border': vba_border,
+        'stop-mode3': stop_mode3,
         'adapter': {'mGBA': mgba_launch, 'ares': ares_saves, 'gameroy': gameroy_realtime}.get(emu.name),
         'registers': register_cases,
     }.get(os.environ['TEST_NAME'])

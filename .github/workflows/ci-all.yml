@@ -44,6 +44,7 @@ on:
           - vba-capture
           - controls
           - vba-border
+          - stop-mode3
 
 permissions:
   contents: read
@@ -81,6 +82,7 @@ jobs:
             'vba-capture' { 'VisualBoyAdvance' }
             'controls' { @('bgb','SameBoy') }
             'vba-border' { 'VisualBoyAdvance' }
+            'stop-mode3' { @('Beaten Dying Moon','Emulicious','GSE','GambatteSpeedrun','No$gmb','PyBoy','SameBoy','ares','bgb','binjgb','docboy') }
             default { throw 'Unknown diagnostic group' }
           }
           $emulators = @($emulators | Where-Object { $_ -in $targets })
