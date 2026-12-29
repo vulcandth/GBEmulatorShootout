@@ -15,6 +15,7 @@ Select `all` to let the matrix limit each experiment to the applicable emulators
 | `color` | All 94 Color rows with BGB detection off and on, and SameBoy on CGB-C, D and E |
 | `controls` | The same rows in BGB at 1× speed with automatic audio and wait-loop detection off, and SameBoy on AGB-A |
 | `graphics` | Seven Mealybug cases whose C and D references differ, plus the hardware diagnostic |
+| `color-ppu` | Twenty Mealybug cases with both references, using each of the 17 Color adapters |
 | `frequency` | Three revision-specific SameSuite frequency tests on the ten PCM runners |
 | `registers` | All 57 gated cases and three controls on each of the seven remaining Color runners |
 | `monochrome` | GameRoy with three Color-only ROMs and two monochrome controls |
@@ -40,6 +41,7 @@ The original artifacts are subject to GitHub's retention period.
 * **color-modes.csv** records the cartridge header, gate, outcomes, and pairwise screenshot comparisons under the project's existing rule.
 * **frequency.csv** compares each displayed 16-byte result with the [three SameSuite tables](https://github.com/LIJI32/SameSuite/tree/master/apu/channel_1). The audit checks the tables in the bundled binaries and independently counts the inverted cells. It never reuses a different revision's reference.
 * **graphics.csv** identifies which of the two [Mealybug references](https://github.com/mattcurrie/mealybug-tearoom-tests) each capture matches. A D match alone cannot distinguish D from E.
+* **color-ppu.csv** reports both matches for each of the 340 extra captures. All 20 ROMs have monochrome headers. Check each adapter's hardware result before drawing conclusions about Color behavior.
 * **pcm-audit.csv** tests whether the displayed values are consistent with a constant input. It excludes the divider, audio status and wave RAM portions of the mixed tables and accounts for the [noise tests' shift operations](https://github.com/LIJI32/SameSuite/blob/master/apu/channel_4/channel_4_lfsr.asm). Unknown values are flagged for inspection.
 
 `which.gb` tests a monochrome cartridge. Color-only software must be checked separately.

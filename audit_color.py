@@ -26,6 +26,7 @@ RUNS = {
     'frequency': 52421190339,
     'bgb_graphics': 52420210317,
     'sameboy_graphics': 52420221131,
+    'color_ppu': 52425194879,
     'pcm': {
         'binjgb': 52419888257,
         'GambatteSpeedrun': 52419895214,
@@ -251,6 +252,26 @@ def graphics_rows(folder, runs):
                 yield [em, profile, name, '/'.join(matches) or 'Neither']
 
 
+def color_graphics_rows(folder, runs):
+    c = {Path(t.rom).name: t for t in mealybug.cgbcs}
+    d = {Path(t.rom).name: t for t in mealybug.cgbds}
+    require(len(d) == 20 and d.keys() <= c.keys(), 'Unexpected Mealybug case list')
+    for path in sorted((folder / str(runs['color_ppu'])).glob('*-results/probe.json')):
+        emulator = path.parent.name.removesuffix('-results')
+        results = read(path)
+        verify(WHICH, results['hardware'][WHICH])
+        cases = results['comparison']
+        require(set(cases) == set(d), f'Incomplete graphics controls for {emulator}')
+        for name, record in cases.items():
+            require(record['time'] >= 5, f'Unexpected early capture from {emulator}')
+            a, b = (ref[name].pass_result[0].convert('L') for ref in (c, d))
+            shared = a.tobytes() == b.tobytes()
+            image = capture(record)
+            match_c, match_d = compareImage(image, a), compareImage(image, b)
+            require(match_c == (record['result'] == 'PASS'), f'Check C reference for {name}')
+            yield [emulator, name, 'Shared' if shared else 'Different', match_c, match_d]
+
+
 def audit(folder, out, runs):
     out.mkdir(parents=True, exist_ok=True)
     data = profiles(folder, runs)
@@ -258,8 +279,9 @@ def audit(folder, out, runs):
     pcm = list(pcm_rows(folder, runs))
     freq = list(frequency_rows(folder, runs))
     graphics = list(graphics_rows(folder, runs))
-    sizes = (len(colors), len(pcm), len(freq), len(graphics))
-    require(sizes == (94, 399, 42, 42), f'Unexpected experiment sizes {sizes}')
+    ppu = list(color_graphics_rows(folder, runs))
+    sizes = (len(colors), len(pcm), len(freq), len(graphics), len(ppu))
+    require(sizes == (94, 399, 42, 42, 340), f'Unexpected experiment sizes {sizes}')
     save_csv(out, 'color-modes.csv', ['Test', 'Header', 'Cartridge', 'Requires PCM', *data,
              'BGB CGB vs SameBoy C screen match', 'BGB DetectGBA vs SameBoy AGB screen match',
              'BGB CGB vs 1x screen match'], colors)
@@ -268,6 +290,7 @@ def audit(folder, out, runs):
     save_csv(out, 'frequency.csv', ['Emulator', 'Profile', 'ROM variant', 'Observed (hex)',
              'Expected (hex)', 'Differing bytes'], freq)
     save_csv(out, 'graphics.csv', ['Emulator', 'Profile', 'ROM', 'Mealybug reference match'], graphics)
+    save_csv(out, 'color-ppu.csv', ['Emulator', 'ROM', 'References', 'Matches C', 'Matches D'], ppu)
     for label, group in data.items():
         print(label, Counter(group[n]['result'] for n in COLOR))
     print('PCM checks', Counter((row[3], row[4]) for row in pcm))
